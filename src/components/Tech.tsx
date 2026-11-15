@@ -510,6 +510,7 @@ export default function TechStack(props: {
                                                             hover:-translate-y-1
                                                             hover:shadow-md
                                                             h-full
+                                                            min-h-8.5
                                                             ${
                                                                 isHighlighted
                                                                     ? `
