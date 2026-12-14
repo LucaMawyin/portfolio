@@ -611,6 +611,7 @@ export default function NavBar( props : {
                 <nav
                     className={`
                         liquid-glass
+                        ${compact ? "compact" : ""}
                         rounded-full
                         flex
                         items-center

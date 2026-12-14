@@ -516,6 +516,12 @@ b {
     isolation: isolate;
 }
 
+.liquid-glass.compact {
+    box-shadow:
+        0 2px 6px rgba(0, 0, 0, var(--glass-shadow-opacity, 0.3)),
+        inset 0 1px 0 rgba(255, 255, 255, var(--glass-highlight-opacity, 0.2));
+}
+
 .liquid-glass-dropdown {
     background: color-mix(in srgb, var(--bg) 40%, transparent);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
