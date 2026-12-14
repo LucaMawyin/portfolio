@@ -719,7 +719,7 @@ export default function NavBar( props : {
                                 px-3
                                 rounded-full
                                 whitespace-nowrap
-                                transition-all
+                                transition-[height,padding]
                                 duration-300
                             "
                         >
