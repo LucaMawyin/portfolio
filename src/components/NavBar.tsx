@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { capitalizeNamesAndTitles } from "@/lib/capitalizeNamesAndTitles";
 import { getIcon, pages } from "@/lib/info";
 import { usePathname, useRouter } from "next/navigation";
@@ -17,8 +17,11 @@ export default function NavBar( props : {
 }){
 
     // Checking what pages are allowed to be shown to user
-    const visiblePages = pages.filter(page =>
-        !page.requireLogin || props.isLoggedIn
+    const visiblePages = useMemo(
+        () => pages.filter(page =>
+            !page.requireLogin || props.isLoggedIn
+        ),
+        [props.isLoggedIn]
     );
 
     // Handling clicks on navbar links
@@ -200,6 +203,130 @@ export default function NavBar( props : {
 
         return () => media.removeEventListener("change", handleChange);
     }, []);
+
+    // Shrinking mobile navbar like on safari
+    const [activePage, setActivePage] = useState<Page | null>(null);
+    const [mobileNavExpanded, setMobileNavExpanded] = useState(false);
+
+    const [scrollDirection, setScrollDirection] = useState<"up" | "down">("down");
+    const previousScrollY = useRef(0);
+
+    const compact = scrolled && scrollDirection === "down" && !mobileNavExpanded;
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const currentScrollY = window.scrollY;
+
+            if (currentScrollY > previousScrollY.current) {
+                // Scrolling down
+                setScrollDirection("down");
+                setMobileNavExpanded(false);
+            } else if (currentScrollY < previousScrollY.current) {
+                // Scrolling up
+                setScrollDirection("up");
+            }
+
+            // Close the login menu when scrolling
+            setBottomMenuOpen(false);
+
+            previousScrollY.current = currentScrollY;
+        };
+
+        previousScrollY.current = window.scrollY;
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    useEffect(() => {
+        const sectionPages = visiblePages.filter(
+            page => page.section && page.show
+        );
+
+        // Handle regular pages and section-based routes
+        if (pathname !== "/") {
+            const currentPage = visiblePages
+                .filter(page => {
+                    const route = page.section
+                        ? `/${page.section}`
+                        : page.href;
+
+                    return (
+                        route !== "/" &&
+                        (pathname === route || pathname.startsWith(`${route}/`))
+                    );
+                })
+                .sort((a, b) => {
+                    const routeA = a.section ? `/${a.section}` : a.href;
+                    const routeB = b.section ? `/${b.section}` : b.href;
+
+                    return routeB.length - routeA.length;
+                })[0];
+
+            setActivePage(currentPage ?? null);
+            return;
+        }
+
+        const updateActivePage = () => {
+            const referenceY = window.innerHeight * 0.35;
+
+            const sections = sectionPages
+                .map(page => {
+                    const element = document.getElementById(page.section!);
+
+                    if (!element) return null;
+
+                    return {
+                        page,
+                        top: element.getBoundingClientRect().top,
+                    };
+                })
+                .filter(item => item !== null)
+                .sort((a, b) => a.top - b.top);
+
+            if (sections.length === 0) {
+                setActivePage(null);
+                return;
+            }
+
+            // Find the last section whose top has passed the reference point
+            const currentSection = [...sections]
+                .reverse()
+                .find(section => section.top <= referenceY);
+
+            setActivePage(
+                currentSection?.page ?? sections[0].page
+            );
+        };
+
+        updateActivePage();
+
+        window.addEventListener("scroll", updateActivePage, {
+            passive: true,
+        });
+
+        window.addEventListener("resize", updateActivePage);
+
+        return () => {
+            window.removeEventListener("scroll", updateActivePage);
+            window.removeEventListener("resize", updateActivePage);
+        };
+    }, [pathname, visiblePages]);
+
+    const [showActiveName, setShowActiveName] = useState(false);
+
+    useEffect(() => {
+        setShowActiveName(false);
+
+        if (!compact) return;
+
+        const timeout = setTimeout(() => {
+            setShowActiveName(true);
+        }, 100); // Match navbar shrink duration
+
+        return () => clearTimeout(timeout);
+    }, [compact, activePage]);
 
     return (
         <>
@@ -481,120 +608,146 @@ export default function NavBar( props : {
                     }
                 `}
             >
-                <nav className="
-                    liquid-glass
-                    rounded-full 
-                    flex 
-                    items-center 
-                    justify-center 
-                    gap-1 
-                    p-2
-                ">
+                <nav
+                    className={`
+                        liquid-glass
+                        rounded-full
+                        flex
+                        items-center
+                        justify-center
+                        overflow-hidden
+                        transition-all
+                        duration-300
+                        ease-[cubic-bezier(0.22,1,0.36,1)]
+
+                        ${compact
+                            ? "w-fit min-w-0 max-w-[calc(100vw-2rem)] h-9 p-0.5"
+                            : "w-fit h-14 p-2"
+                        }
+                    `}
+                >
                     {/* PUBLIC LINKS */}
                     {visiblePages
-                        .filter((page) => page.show && !page.requireLogin)
-                        .map((page) => {
-                            const Icon = getPageIcon(page.title);
+                        .filter(page => page.show && !page.requireLogin)
+                        .map(page => {
+                            const PageIcon = getPageIcon(page.title);
 
                             return (
                                 <div
                                     key={page.title}
-                                    rel={page.newTab ? "noopener noreferrer" : undefined}
-                                    aria-label={capitalizeNamesAndTitles(page.title)}
-                                    title={capitalizeNamesAndTitles(page.title)}
-                                    onClick={(e) => handleClick(e, page)}
-                                    className="
-                                        cursor-pointer
-                                        flex 
-                                        shrink-0 
-                                        items-center 
-                                        justify-center
-                                        w-10 h-10 
-                                        rounded-full
-                                        transition-all 
-                                        duration-200
-                                        hover:bg-gray-100/40
-                                        hover:scale-110
-                                    "
+                                    className={`
+                                        shrink-0
+                                        overflow-hidden
+                                        transition-all
+                                        duration-300
+                                        ease-[cubic-bezier(0.22,1,0.36,1)]
+                                        ${compact
+                                            ? "w-0 opacity-0"
+                                            : "w-10 opacity-100"
+                                        }
+                                    `}
                                 >
-                                    <Icon size={20} strokeWidth={1.75} />
+                                    <button
+                                        type="button"
+                                        aria-label={capitalizeNamesAndTitles(page.title)}
+                                        onClick={(e) => handleClick(e, page)}
+                                        tabIndex={compact ? -1 : 0}
+                                        className="
+                                            flex
+                                            w-10
+                                            h-10
+                                            shrink-0
+                                            items-center
+                                            justify-center
+                                            rounded-full
+                                            hover:bg-gray-100/40
+                                        "
+                                    >
+                                        <PageIcon size={20} strokeWidth={1.75} />
+                                    </button>
                                 </div>
                             );
-                        })}
+                        })
+                    }
 
-                    {/* LOGIN-REQUIRED LINKS */}
+                    {/* LOGIN MENU */}
                     {props.isLoggedIn && visiblePages.some(
-                        (page) => page.show && page.requireLogin
+                        page => page.show && page.requireLogin
                     ) && (
                         <button
                             type="button"
-                            aria-label={
-                                bottomMenuOpen
-                                    ? "Close floating navigation menu"
-                                    : "Open floating navigation menu"
-                            }
+                            aria-label="Open floating navigation menu"
                             aria-expanded={bottomMenuOpen}
-                            onClick={() => setBottomMenuOpen((prev) => !prev)}
-                            className="
-                                relative 
-                                z-10
-                                flex 
-                                items-center 
+                            tabIndex={compact ? -1 : 0}
+                            onClick={() => setBottomMenuOpen(prev => !prev)}
+                            className={`
+                                flex
+                                shrink-0
+                                items-center
                                 justify-center
-                                w-10 
-                                h-10 
-                                mx-auto 
-                                hover:scale-110
-                                transition-transform 
-                                duration-200
-                                cursor-pointer
+                                w-10 h-10
+                                rounded-full
+                                transition-all
+                                duration-300
+
+                                ${compact
+                                    ? "w-0 opacity-0 scale-75 pointer-events-none"
+                                    : "opacity-100 hover:bg-gray-100/40"
+                                }
+                            `}
+                        >
+                            {bottomMenuOpen
+                                ? <X size={21} />
+                                : <Menu size={21} />
+                            }
+                        </button>
+                    )}
+
+                    {/* ACTIVE SECTION */}
+                    {compact && activePage && (
+                        <button
+                            type="button"
+                            onClick={() => setMobileNavExpanded(true)}
+                            aria-label={`Expand navigation. Current section: ${capitalizeNamesAndTitles(activePage.title)}`}
+                            className="
+                                flex
+                                shrink-0
+                                items-center
+                                justify-center
+                                gap-2
+                                h-8
+                                px-3
+                                rounded-full
+                                whitespace-nowrap
+                                transition-all
+                                duration-300
                             "
                         >
+                            {(() => {
+                                const ActiveIcon = getPageIcon(activePage.title);
+
+                                return (
+                                    <ActiveIcon
+                                        size={compact ? 16 : 20}
+                                        strokeWidth={1.75}
+                                    />
+                                );
+                            })()}
+
                             <span
                                 className={`
-                                    absolute 
-                                    inset-0
-                                    flex 
-                                    items-center 
-                                    justify-center
-                                    transition-transform 
-                                    duration-300 
-                                    ease-in-out
-                                    hover:bg-gray-100/40
-                                    rounded-full
-
-                                    ${bottomMenuOpen ? "rotate-90" : "rotate-0"}
+                                    text-sm
+                                    font-medium
+                                    whitespace-nowrap
+                                    transition-all
+                                    duration-200
+                                    ${showActiveName
+                                        ? "opacity-100 translate-x-0"
+                                        : "opacity-0 translate-x-1"
+                                    }
                                 `}
                             >
-                                <Menu
-                                    size={21}
-                                    strokeWidth={1.75}
-                                    className={`
-                                        absolute 
-                                        transition-all 
-                                        duration-200
-                                        
-
-                                        ${bottomMenuOpen
-                                            ? "rotate-90 scale-75 opacity-0"
-                                            : "rotate-0 scale-100 opacity-100"
-                                        }
-                                    `}
-                                />
-                                <X
-                                    size={21}
-                                    strokeWidth={1.75}
-                                    className={`
-                                        absolute 
-                                        transition-all 
-                                        duration-200
-
-                                        ${bottomMenuOpen
-                                            ? "rotate-0 scale-100 opacity-100"
-                                            : "-rotate-90 scale-75 opacity-0"
-                                        }
-                                    `}
-                                />
+                                {capitalizeNamesAndTitles(activePage.title)}
                             </span>
                         </button>
                     )}
