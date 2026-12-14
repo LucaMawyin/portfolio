@@ -585,7 +585,7 @@ export default function NavBar( props : {
                     block 
                     lg:hidden 
                     fixed 
-                    bottom-6
+                    ${compact ? "bottom-2" : "bottom-6"}
                     
                     left-1/2 
                     -translate-x-1/2 
