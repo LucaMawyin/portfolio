@@ -618,7 +618,8 @@ export default function TechStack(props: {
                                     border-gray-200
                                     bg-white
                                     text-left
-                                    overflow-visible
+                                    overflow-hidden
+                                    shadow-sm
                                 "
                             >
                                 {/* Pointer border */}

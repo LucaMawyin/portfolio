@@ -1,4 +1,17 @@
-import { BriefcaseBusiness, Circle, FileText, FolderGit2, GraduationCap, House, LogOut, Settings, UserRound, Wrench } from "lucide-react";
+import {
+    BriefcaseBusiness,
+    Circle,
+    FileText,
+    FolderGit2,
+    GraduationCap,
+    House,
+    KeyRound,
+    LogOut,
+    Settings,
+    ShieldCheck,
+    UserRound,
+    Wrench
+} from "lucide-react";
 
 export function getPageIcon(title: string) {
     const name = title.toLowerCase();
@@ -12,6 +25,8 @@ export function getPageIcon(title: string) {
         name.includes("settings") ? Settings :
         name.includes("tech") ? Wrench :
         name.includes("logout") || name.includes("log out") ? LogOut :
+        name.includes("verify-login") ? ShieldCheck :
+        name.includes("login") ? KeyRound :
         name.includes("resume") ? FileText :
         Circle;
 

@@ -13,6 +13,8 @@ export const pages = [
     { title: "logout", href: "/logout", requireLogin : true, show: true },
     { title: "edit-tech", href: "/edit-tech", requireLogin : true, show: false },
     { title: "add-project", href: "/add-project", requireLogin : true, show: false },
+    { title: "login", href: "/login", requireLogin: false, show: false },
+    {title: "verify-login", href: "/verify-login", requireLogin: false, show: false}
 ]
 
 const icons = simpleIcons as IconifyJSON;

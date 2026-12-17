@@ -208,45 +208,95 @@ export default function NavBar( props : {
     const [activePage, setActivePage] = useState<Page | null>(null);
     const [mobileNavExpanded, setMobileNavExpanded] = useState(false);
 
-    const [scrollDirection, setScrollDirection] = useState<"up" | "down">("down");
-    const previousScrollY = useRef(0);
+    const [expandProgress, setExpandProgress] = useState(1);
 
-    const compact = scrolled && scrollDirection === "down" && !mobileNavExpanded;
+    const previousScrollY = useRef(0);
+    const previousScrollTime = useRef(0);
+    const previousVelocity = useRef(0);
+    const expandProgressRef = useRef(1);
+
+    const compact = scrolled && expandProgress < 0.4 && !mobileNavExpanded;
 
     useEffect(() => {
-        const handleScroll = () => {
-            const currentScrollY = window.scrollY;
+        const EXPAND_DISTANCE = 140;
+        const COMPACT_DISTANCE = 100;
+        const ACCELERATION_THRESHOLD = 0.015;
 
-            if (currentScrollY > previousScrollY.current) {
-                // Scrolling down
-                setScrollDirection("down");
-                setMobileNavExpanded(false);
-            } else if (currentScrollY < previousScrollY.current) {
-                // Scrolling up
-                setScrollDirection("up");
+        const handleScroll = () => {
+            const currentY = window.scrollY;
+            const currentTime = performance.now();
+
+            const delta = currentY - previousScrollY.current;
+
+            const elapsed = Math.max(
+                currentTime - previousScrollTime.current,
+                1
+            );
+
+            // Scroll velocity in pixels per millisecond
+            const velocity = delta / elapsed;
+
+            // Change in velocity per millisecond
+            const acceleration =
+                (velocity - previousVelocity.current) / elapsed;
+
+            if (delta !== 0) {
+                let nextProgress = expandProgressRef.current;
+
+                const acceleratingDown =
+                    acceleration >= ACCELERATION_THRESHOLD;
+
+                const acceleratingUp =
+                    acceleration <= -ACCELERATION_THRESHOLD;
+
+                if (acceleratingDown || acceleratingUp) {
+                    // Strong acceleration: complete the animation
+                    nextProgress = delta > 0 ? 0 : 1;
+
+                    if (delta > 0) {
+                        setMobileNavExpanded(false);
+                    }
+                } else if (delta < 0) {
+                    // Slow upward scroll: gradually expand
+                    nextProgress += Math.abs(delta) / EXPAND_DISTANCE;
+                } else {
+                    // Slow downward scroll: gradually compact
+                    nextProgress -= delta / COMPACT_DISTANCE;
+                    setMobileNavExpanded(false);
+                }
+
+                nextProgress = Math.max(0, Math.min(1, nextProgress));
+
+                expandProgressRef.current = nextProgress;
+                setExpandProgress(nextProgress);
+
+                setBottomMenuOpen(false);
             }
 
-            // Close the login menu when scrolling
-            setBottomMenuOpen(false);
-
-            previousScrollY.current = currentScrollY;
+            previousScrollY.current = currentY;
+            previousScrollTime.current = currentTime;
+            previousVelocity.current = velocity;
         };
 
         previousScrollY.current = window.scrollY;
+        previousScrollTime.current = performance.now();
+        previousVelocity.current = 0;
 
-        window.addEventListener("scroll", handleScroll, { passive: true });
+        window.addEventListener("scroll", handleScroll, {
+            passive: true,
+        });
 
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
     useEffect(() => {
-        const sectionPages = visiblePages.filter(
-            page => page.section && page.show
+        const sectionPages = pages.filter(
+            page => page.section
         );
 
         // Handle regular pages and section-based routes
         if (pathname !== "/") {
-            const currentPage = visiblePages
+            const currentPage = pages
                 .filter(page => {
                     const route = page.section
                         ? `/${page.section}`
@@ -313,6 +363,8 @@ export default function NavBar( props : {
             window.removeEventListener("resize", updateActivePage);
         };
     }, [pathname, visiblePages]);
+
+    const displayPage = activePage ?? pages[0];
 
     const [showActiveName, setShowActiveName] = useState(false);
 
@@ -610,6 +662,7 @@ export default function NavBar( props : {
             >
                 <nav
                     className={`
+                        relative
                         liquid-glass
                         ${compact ? "compact" : ""}
                         rounded-full
@@ -621,14 +674,15 @@ export default function NavBar( props : {
                         duration-300
                         ease-[cubic-bezier(0.22,1,0.36,1)]
 
-                        ${compact
-                            ? "w-fit min-w-0 max-w-[calc(100vw-2rem)] h-9 p-0.5"
-                            : "w-fit h-14 p-2"
-                        }
+                        h-14
                     `}
+                    style={{
+                        height: `${36 + expandProgress * 20}px`,
+                        padding: `${2 + expandProgress * 6}px`,
+                    }}
                 >
                     {/* PUBLIC LINKS */}
-                    {visiblePages
+                    {!compact && visiblePages
                         .filter(page => page.show && !page.requireLogin)
                         .map(page => {
                             const PageIcon = getPageIcon(page.title);
@@ -636,17 +690,15 @@ export default function NavBar( props : {
                             return (
                                 <div
                                     key={page.title}
-                                    className={`
+                                    className="
                                         shrink-0
                                         overflow-hidden
-                                        transition-all
-                                        duration-300
-                                        ease-[cubic-bezier(0.22,1,0.36,1)]
-                                        ${compact
-                                            ? "w-0 opacity-0"
-                                            : "w-10 opacity-100"
-                                        }
-                                    `}
+                                    "
+                                    style={{
+                                        width: `${40 * expandProgress}px`,
+                                        flexBasis: `${40 * expandProgress}px`,
+                                        opacity: expandProgress,
+                                    }}
                                 >
                                     <button
                                         type="button"
@@ -672,30 +724,23 @@ export default function NavBar( props : {
                     }
 
                     {/* LOGIN MENU */}
-                    {props.isLoggedIn && visiblePages.some(
+                    {props.isLoggedIn && !compact && visiblePages.some(
                         page => page.show && page.requireLogin
                     ) && (
                         <button
                             type="button"
                             aria-label="Open floating navigation menu"
                             aria-expanded={bottomMenuOpen}
-                            tabIndex={compact ? -1 : 0}
                             onClick={() => setBottomMenuOpen(prev => !prev)}
-                            className={`
+                            className="
                                 flex
                                 shrink-0
                                 items-center
                                 justify-center
                                 w-10 h-10
                                 rounded-full
-                                transition-all
-                                duration-300
-
-                                ${compact
-                                    ? "w-0 opacity-0 scale-75 pointer-events-none"
-                                    : "opacity-100 hover:bg-gray-100/40"
-                                }
-                            `}
+                                hover:bg-gray-100/40
+                            "
                         >
                             {bottomMenuOpen
                                 ? <X size={21} />
@@ -705,11 +750,15 @@ export default function NavBar( props : {
                     )}
 
                     {/* ACTIVE SECTION */}
-                    {compact && activePage && (
+                    {compact && (
                         <button
                             type="button"
-                            onClick={() => setMobileNavExpanded(true)}
-                            aria-label={`Expand navigation. Current section: ${capitalizeNamesAndTitles(activePage.title)}`}
+                            onClick={() => {
+                                setMobileNavExpanded(true);
+                                expandProgressRef.current = 1;
+                                setExpandProgress(1);
+                            }}
+                            aria-label={`Expand navigation. Current page: ${capitalizeNamesAndTitles(displayPage.title)}`}
                             className="
                                 flex
                                 shrink-0
@@ -725,11 +774,11 @@ export default function NavBar( props : {
                             "
                         >
                             {(() => {
-                                const ActiveIcon = getPageIcon(activePage.title);
+                                const ActiveIcon = getPageIcon(displayPage.title);
 
                                 return (
                                     <ActiveIcon
-                                        size={compact ? 16 : 20}
+                                        size={16}
                                         strokeWidth={1.75}
                                     />
                                 );
@@ -748,7 +797,7 @@ export default function NavBar( props : {
                                     }
                                 `}
                             >
-                                {capitalizeNamesAndTitles(activePage.title)}
+                                {capitalizeNamesAndTitles(displayPage.title)}
                             </span>
                         </button>
                     )}

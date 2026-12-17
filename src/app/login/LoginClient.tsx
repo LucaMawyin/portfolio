@@ -118,7 +118,15 @@ export default function Login(props : {isLoggedIn : boolean}){
 
 
     return (
-        <div className="flex flex-1 items-center justify-center px-6">
+        <div className="
+            flex 
+            flex-1 
+            items-center 
+            justify-center 
+            px-6 
+            mt-18
+            lg:mt-32
+        ">
             <div
                 className="
                     w-full
