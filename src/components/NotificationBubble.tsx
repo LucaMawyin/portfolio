@@ -87,6 +87,13 @@ export default function NotificationBubble({
         warning: AlertTriangle,
     }[notification.status];
 
+    const iconAnimation = {
+        success: "animate-icon-pop",
+        error: "animate-icon-shake",
+        info: "animate-icon-pulse",
+        warning: "animate-icon-wobble",
+    }[notification.status];
+
     return (
         <div
             style={{
@@ -124,6 +131,11 @@ export default function NotificationBubble({
                 size={20}
                 color="white"
                 strokeWidth={2.5}
+                className={
+                    notification.status === "success"
+                        ? "animate-draw-check"
+                        : iconAnimation
+                }
             />
 
 

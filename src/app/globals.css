@@ -539,3 +539,58 @@ b {
 .animate-spin {
     animation: spin 1s linear infinite;
 }
+
+@keyframes icon-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-3px); }
+    40%, 80% { transform: translateX(3px); }
+}
+
+@keyframes icon-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+@keyframes icon-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-12deg); }
+    50% { transform: rotate(12deg); }
+    75% { transform: rotate(-8deg); }
+}
+
+@keyframes icon-pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-icon-shake {
+    animation: icon-shake 0.45s ease-in-out;
+}
+
+.animate-icon-pulse {
+    animation: icon-pulse 0.8s ease-in-out;
+}
+
+.animate-icon-wobble {
+    animation: icon-wobble 0.6s ease-in-out;
+}
+
+.animate-icon-pop {
+    animation: icon-pop 0.4s ease-out;
+}
+
+@keyframes draw-check {
+    from {
+        stroke-dashoffset: -24;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.animate-draw-check path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: -24;
+    animation: draw-check 0.2s ease-in 0.1s forwards;
+}
