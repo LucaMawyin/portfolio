@@ -35,7 +35,7 @@ export default function ExperienceClient(props: {
 
     const totalTranslateY =
         certificates.length > 0
-            ? `calc(${titleOffset}vh + ${(certificates.length - 1) * 64}px)`
+            ? `calc(${0}px + ${(certificates.length - 1) * 64}px)`
             : "0px";
 
     const wrapperOffset =
@@ -84,12 +84,12 @@ export default function ExperienceClient(props: {
                 w-full
                 flex-col
                 items-center
-                py-4
+                pt-4
                 px-4
                 md:mb-(--wrapper-offset)
             "
             style={{
-                "--wrapper-offset": wrapperOffset,
+                "--wrapper-offset": `${0}px`,
             } as React.CSSProperties}
         >
             <FadeInOnView>
@@ -151,7 +151,6 @@ export default function ExperienceClient(props: {
                     grid
                     auto-rows-fr
                     gap-8
-                    md:gap-0
                     lg:px-[5%] 
                 `}>
 
@@ -179,6 +178,195 @@ export default function ExperienceClient(props: {
                         ];
 
                         const finalTech = applyTechIconOverrides(technologies);
+
+                        const tile = (
+                            <FadeInOnView
+                                className={`
+                                    flex
+                                    flex-col
+                                    rounded-xl
+                                    shadow-[0_4px_10px_rgba(0,0,0,0.08),0_-1px_3px_rgba(0,0,0,0.04)]
+                                    p-6
+                                    gap-3
+                                    w-full
+                                    h-full
+                                    md:w-[45%]
+                                    squircle-large
+                                    pillow
+                                    ${index % 2 === 0 ? "sm:fade-left" : "sm:fade-right"}
+                                    ${
+                                        exp.link 
+                                        ? `
+                                            cursor-pointer 
+                                            pillow-hover
+                                            hover:scale-(--subtle-scale)
+                                            active:scale-(--subtle-scale)
+                                        `
+                                        : ""
+                                    }
+                                `}
+                                onClick={() => {
+                                    if (exp.link) window.open(exp.link, "_blank", "noopener,noreferrer");
+                                }}
+                            >
+                                {/* HEADER */}
+                                <div className="flex flex-col gap-3">
+
+                                    {/* TITLE & BADGE */}
+                                    <div className="
+                                        flex 
+                                        flex-row 
+                                        w-full
+                                        justify-between
+                                        items-start
+                                        gap-3
+                                    ">
+                                        <h2 className="
+                                            min-w-0
+                                            flex-1
+                                            text-lg
+                                            sm:text-xl
+                                            font-semibold
+                                            wrap-anywhere
+                                        ">
+                                            {exp.title}
+                                        </h2>
+                                        <div>
+                                            {exp.status && (
+                                                
+                                                <Badge
+                                                    text={exp.status}
+                                                    style={{
+                                                        "--glow": statusGlowRGB,
+                                                        backgroundColor: exp.status_colour,
+                                                        borderColor: statusBorderColour,
+                                                        color: statusGlowColour,
+                                                    } as React.CSSProperties}
+                                                    className="
+                                                        w-fit!
+                                                        mt-0.5
+                                                        z-10
+                                                        border
+                                                        animate-tag-pulse
+                                                        animate-tag-text
+                                                    "
+                                                />
+                                            )}
+                                            
+                                        </div>
+
+                                    </div>
+
+
+                                    <p className="text-sm text-neutral-500">
+                                        <span className="whitespace-nowrap">
+                                            {formatToMonthYear(exp.start_date)}
+                                        </span> 
+                                        {" - "}
+                                        <span className="whitespace-nowrap">
+                                            {exp.end_date ? formatToMonthYear(exp.end_date) : "Present"}
+                                        </span>
+                                    </p>        
+
+
+                                    {/* COMPANY & LOCATION */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                                        <span className="text-sm">
+                                            {exp.company}
+                                        </span>
+
+                                        <span className="hidden sm:inline text-neutral-400">|</span>
+
+                                        <span className="text-sm text-neutral-500">
+                                            {exp.city && exp.city}
+                                            {exp.city && exp.region && `, ${exp.region}`}
+                                            {!exp.city && exp.region && exp.region}
+                                        </span>
+                                    </div>
+
+                                    {/* TAG + HIDDEN */}
+                                    <div className="flex flex-row gap-2">
+                                        {exp.tag && (
+                                            <Badge
+                                                text={exp.tag}
+                                                shadow="none"
+                                                className="
+                                                    text-neutral-600! 
+                                                    bg-neutral-200
+                                                "
+                                            />                                                    
+                                        )}
+
+                                        {(exp.hidden === 1) && (
+                                            <Badge
+                                                text="Hidden"
+                                                shadow="none"
+                                                className="bg-orange-400"
+                                            />
+                                        )}    
+
+                                    </div>
+
+                                </div>
+
+
+                                <div className="flex flex-col flex-1 gap-4 justify-evenly">
+
+                                    {/* CONTENT */}
+                                    <div className="text-sm mt-2 md:hidden">
+                                        <ReactMarkdown
+                                            components={{
+                                                ul: ({ ...props }) => (
+                                                    <ul className="list-disc pl-5 space-y-1" {...props} />
+                                                ),
+                                                li: ({ ...props }) => (
+                                                    <li {...props} />
+                                                ),
+                                            }}
+                                            >
+                                            {exp.description}
+                                        </ReactMarkdown>
+                                    </div>
+
+
+                                    {/* TECH STACK */}
+                                    <TechBadges
+                                        items={finalTech}
+                                        className="bg-gray-200 border border-gray-300"
+                                    />                                        
+                                </div>
+                                
+
+                                {props.isLoggedIn && (
+                                    <div className="flex w-full justify-between mt-auto">
+                                        <EditButton
+                                            action={() => {router.push(`add-experience/edit?id=${exp.id}`)}}
+                                        />
+                                        <DeleteButton
+                                            itemName={exp.title}
+                                            action={async () => {
+                                            const res = await fetch("/api/experience", {
+                                                method: "DELETE",
+                                                headers: {
+                                                    "Content-Type": "application/json",
+                                                },
+                                                body: JSON.stringify({ id: exp.id }),
+                                            });
+                
+                                            if (res.status === 401) {
+                                                router.push("/login");
+                                                return;
+                                            }
+                                            
+                                                setExperience((prev) =>
+                                                    prev.filter((p) => p.id !== exp.id)
+                                                );
+                                            }}
+                                        /> 
+                                    </div>
+                                )}
+                            </FadeInOnView>
+                        );
                         
                         return (
                             <div
@@ -187,15 +375,12 @@ export default function ExperienceClient(props: {
                                     timeline-card-offset 
                                     relative 
                                     flex 
-                                    flex-col 
+                                    flex-row 
                                     w-full 
                                     h-full 
                                     gap-8
+                                    justify-evenly
                                 "
-                                style={{
-                                    zIndex: experience.length - index,
-                                    "--card-offset": `${-index * 64}px`,
-                                } as React.CSSProperties}
                             >
 
                                 {/* CARD & DOT */}
@@ -215,195 +400,47 @@ export default function ExperienceClient(props: {
                                 " />
 
                         
+                                {index % 2 === 0 && tile}
+
                                 <FadeInOnView
                                     className={`
-                                        flex
+                                        hidden
+                                        md:flex
                                         flex-col
+                                        justify-center
                                         rounded-xl
-                                        shadow-[0_4px_10px_rgba(0,0,0,0.08),0_-1px_3px_rgba(0,0,0,0.04)]
-                                        p-6
                                         gap-3
                                         w-full
                                         h-full
                                         md:w-[45%]
                                         ${index % 2 === 0 
-                                            ? "md:self-start" 
-                                            : "md:self-end"
-                                        }
-                                        squircle-large
-                                        pillow
-                                        ${index % 2 === 0 ? "sm:fade-left" : "sm:fade-right"}
-                                        ${
-                                            exp.link 
-                                            ? `
-                                                cursor-pointer 
-                                                pillow-hover
-                                                hover:scale-(--subtle-scale)
-                                                active:scale-(--subtle-scale)
-                                            `
-                                            : ""
+                                            ? "sm:fade-right items-start" 
+                                            : "sm:fade-left items-end"
                                         }
                                     `}
                                     onClick={() => {
                                         if (exp.link) window.open(exp.link, "_blank", "noopener,noreferrer");
                                     }}
                                 >
-                                    {/* HEADER */}
-                                    <div className="flex flex-col gap-3">
-
-                                        {/* TITLE & BADGE */}
-                                        <div className="
-                                            flex 
-                                            flex-row 
-                                            w-full
-                                            justify-between
-                                            items-start
-                                            gap-3
-                                        ">
-                                            <h2 className="
-                                                min-w-0
-                                                flex-1
-                                                text-lg
-                                                sm:text-xl
-                                                font-semibold
-                                                wrap-anywhere
-                                            ">
-                                                {exp.title}
-                                            </h2>
-                                            <div>
-                                                {exp.status && (
-                                                    
-                                                    <Badge
-                                                        text={exp.status}
-                                                        style={{
-                                                            "--glow": statusGlowRGB,
-                                                            backgroundColor: exp.status_colour,
-                                                            borderColor: statusBorderColour,
-                                                            color: statusGlowColour,
-                                                        } as React.CSSProperties}
-                                                        className="
-                                                            w-fit!
-                                                            mt-0.5
-                                                            z-10
-                                                            border
-                                                            animate-tag-pulse
-                                                            animate-tag-text
-                                                        "
-                                                    />
-                                                )}
-                                                
-                                            </div>
-
-                                        </div>
-
-
-                                        <p className="text-sm text-neutral-500">
-                                            <span className="whitespace-nowrap">
-                                                {formatToMonthYear(exp.start_date)}
-                                            </span> 
-                                            {" - "}
-                                            <span className="whitespace-nowrap">
-                                                {exp.end_date ? formatToMonthYear(exp.end_date) : "Present"}
-                                            </span>
-                                        </p>        
-
-
-                                        {/* COMPANY & LOCATION */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
-                                            <span className="text-sm">
-                                                {exp.company}
-                                            </span>
-
-                                            <span className="hidden sm:inline text-neutral-400">|</span>
-
-                                            <span className="text-sm text-neutral-500">
-                                                {exp.city && exp.city}
-                                                {exp.city && exp.region && `, ${exp.region}`}
-                                                {!exp.city && exp.region && exp.region}
-                                            </span>
-                                        </div>
-
-                                        {/* TAG + HIDDEN */}
-                                        <div className="flex flex-row gap-2">
-                                            {exp.tag && (
-                                                <Badge
-                                                    text={exp.tag}
-                                                    shadow="none"
-                                                    className="
-                                                        text-neutral-600! 
-                                                        bg-neutral-200
-                                                    "
-                                                />                                                    
-                                            )}
-
-                                            {(exp.hidden === 1) && (
-                                                <Badge
-                                                    text="Hidden"
-                                                    shadow="none"
-                                                    className="bg-orange-400"
-                                                />
-                                            )}    
-
-                                        </div>
-
-                                    </div>
-
-                                    <div className="flex flex-col flex-1 gap-4 justify-evenly">
-                                        {/* CONTENT */}
-                                        <div className="text-sm mt-2">
-                                            <ReactMarkdown
-                                                components={{
-                                                    ul: ({ ...props }) => (
-                                                        <ul className="list-disc pl-5 space-y-1" {...props} />
-                                                    ),
-                                                    li: ({ ...props }) => (
-                                                        <li {...props} />
-                                                    ),
-                                                }}
-                                                >
-                                                {exp.description}
-                                            </ReactMarkdown>
-                                        </div>
-
-                                        {/* TECH STACK */}
-                                        <TechBadges
-                                            items={finalTech}
-                                            className="bg-gray-200 border border-gray-300"
-                                        />                                        
+                                    {/* CONTENT */}
+                                    <div className="text-[15px] mt-2 text-neutral-700 max-w-xl">
+                                        <ReactMarkdown
+                                            components={{
+                                                ul: ({ ...props }) => (
+                                                    <ul className="list-disc pl-5 space-y-4" {...props} />
+                                                ),
+                                                li: ({ ...props }) => (
+                                                    <li {...props} />
+                                                ),
+                                            }}
+                                            >
+                                            {exp.description}
+                                        </ReactMarkdown>
                                     </div>
                                     
-
-
-                                    
-                                    {props.isLoggedIn && (
-                                        <div className="flex w-full justify-between mt-auto">
-                                            <EditButton
-                                                action={() => {router.push(`add-experience/edit?id=${exp.id}`)}}
-                                            />
-                                            <DeleteButton
-                                                itemName={exp.title}
-                                                action={async () => {
-                                                const res = await fetch("/api/experience", {
-                                                    method: "DELETE",
-                                                    headers: {
-                                                        "Content-Type": "application/json",
-                                                    },
-                                                    body: JSON.stringify({ id: exp.id }),
-                                                });
-                    
-                                                if (res.status === 401) {
-                                                    router.push("/login");
-                                                    return;
-                                                }
-                                                
-                                                    setExperience((prev) =>
-                                                        prev.filter((p) => p.id !== exp.id)
-                                                    );
-                                                }}
-                                            /> 
-                                        </div>
-                                    )}
                                 </FadeInOnView>
+
+                                {index % 2 === 1 && tile}
                             </div>
                             
                         )
@@ -420,17 +457,9 @@ export default function ExperienceClient(props: {
                             text-4xl
                             md:text-2xl
                             font-bold
-                            my-12
-                            md:my-0
+                            my-10
                             bg-(--bg)
                         "
-                        style={{
-                            "--card-offset": `-${Math.min(
-                                20,
-                                Math.max(0, experience.length - certificates.length) *
-                                    (isLandscape ? 5 : 4.15)
-                            )}vh`,
-                        } as React.CSSProperties}
                     >
                         Certificates
                     </h2>
@@ -438,12 +467,12 @@ export default function ExperienceClient(props: {
 
 
                 <div className=" 
-                    relative 
-                    w-full 
-                    grid 
-                    auto-rows-fr 
-                    gap-8 
-                    md:gap-0 
+                    relative
+                    w-full
+                    h-full
+                    grid
+                    auto-rows-fr
+                    gap-8
                     lg:px-[5%] 
                 ">
                     {certificates.map((cert,index) => {
@@ -472,6 +501,191 @@ export default function ExperienceClient(props: {
                                 : cert.skills || []),
                         ];
 
+                        const tile = (
+                            <FadeInOnView
+                                className={`
+                                    flex
+                                    flex-col
+                                    rounded-xl
+                                    shadow-[0_4px_10px_rgba(0,0,0,0.08),0_-1px_3px_rgba(0,0,0,0.04)]
+                                    p-6
+                                    gap-3
+                                    w-full
+                                    h-full
+                                    md:w-[45%]
+                                    squircle-large
+                                    pillow
+                                    ${(experience.length + index) % 2 === 0 ? "sm:fade-left" : "sm:fade-right"}
+                                    ${
+                                        cert.link 
+                                        ? `
+                                            cursor-pointer 
+                                            pillow-hover
+                                            hover:scale-(--subtle-scale)
+                                            active:scale-(--subtle-scale)
+                                        `
+                                        : ""
+                                    }
+                                `}
+                                onClick={() => {
+                                    if (cert.link) window.open(cert.link, "_blank", "noopener,noreferrer");
+                                }}
+                            >
+                                {/* HEADER */}
+                                <div className="flex flex-col gap-3">
+
+                                    {/* TITLE & BADGE */}
+                                    <div className="
+                                        flex 
+                                        flex-row 
+                                        w-full
+                                        justify-between
+                                        items-start
+                                        gap-3
+                                    ">
+                                        <h2 className="
+                                            min-w-0
+                                            flex-1
+                                            text-lg
+                                            sm:text-xl
+                                            font-semibold
+                                            wrap-anywhere
+                                        ">
+                                            {cert.title}
+                                        </h2>
+                                        <div>
+                                            {cert.status && (
+                                                
+                                                <Badge
+                                                    text={cert.status}
+                                                    style={{
+                                                        "--glow": statusGlowRGB,
+                                                        backgroundColor: cert.status_colour,
+                                                        borderColor: statusBorderColour,
+                                                        color: statusGlowColour,
+                                                    } as React.CSSProperties}
+                                                    className="
+                                                        w-fit!
+                                                        mt-0.5
+                                                        z-10
+                                                        border
+                                                        animate-tag-pulse
+                                                        animate-tag-text
+                                                    "
+                                                />
+                                            )}
+                                            
+                                        </div>
+
+                                    </div>
+
+
+                                    <p className="text-sm text-neutral-500">
+                                        <span className="whitespace-nowrap">
+                                            {formatToMonthYear(cert.start_date)}
+                                        </span> 
+                                        {cert.end_date && " - "}
+                                        <span className="whitespace-nowrap">
+                                            {cert.end_date ? formatToMonthYear(cert.end_date) : ""}
+                                        </span>
+                                    </p>      
+
+
+                                    {/* COMPANY & LOCATION */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                                        <span className="text-sm">
+                                            {cert.company}
+                                        </span>
+
+                                        {(cert.city || cert.region) && <span className="hidden sm:inline text-neutral-400">|</span>}
+
+                                        <span className="text-sm text-neutral-500">
+                                            {cert.city && cert.city}
+                                            {cert.city && cert.region && `, ${cert.region}`}
+                                            {!cert.city && cert.region && cert.region}
+                                        </span>
+                                    </div>
+
+
+                                    {/* TAG + HIDDEN */}
+                                    <div className="flex flex-row gap-2">
+                                        {cert.tag && (
+                                            <Badge
+                                                text={cert.tag}
+                                                shadow="none"
+                                                className="
+                                                    text-neutral-600! 
+                                                    bg-neutral-200
+                                                "
+                                            />                                                    
+                                        )}
+
+                                        {(cert.hidden === 1) && (
+                                            <Badge
+                                                text="Hidden"
+                                                shadow="none"
+                                                className="bg-orange-400"
+                                            />
+                                        )}    
+
+                                    </div>
+
+                                </div>
+                                
+                                {/* CONTENT */}
+                                <div className="text-sm mt-2 md:hidden">
+                                    <ReactMarkdown
+                                        components={{
+                                            ul: ({ ...props }) => (
+                                                <ul className="list-disc pl-5 space-y-1" {...props} />
+                                            ),
+                                            li: ({ ...props }) => (
+                                                <li {...props} />
+                                            ),
+                                        }}
+                                        >
+                                        {cert.description}
+                                    </ReactMarkdown>
+                                </div>
+
+                                {/* TECH STACK */}
+                                <TechBadges
+                                    items={technologies}
+                                    className="bg-gray-200 border border-gray-300"
+                                />
+
+                                {props.isLoggedIn && (
+                                    <div className="flex w-full justify-between mt-auto">
+                                        <EditButton
+                                            action={() => {router.push(`add-experience/edit?id=${cert.id}`)}}
+                                        />
+                                        <DeleteButton
+                                            itemName={cert.title}
+                                            action={async () => {
+                                            const res = await fetch("/api/experience", {
+                                                method: "DELETE",
+                                                headers: {
+                                                    "Content-Type": "application/json",
+                                                },
+                                                body: JSON.stringify({ id: cert.id }),
+                                            });
+                
+                                            if (res.status === 401) {
+                                                router.push("/login");
+                                                return;
+                                            }
+                                            
+                                                setExperience((prev) =>
+                                                    prev.filter((p) => p.id !== cert.id)
+                                                );
+                                            }}
+                                        /> 
+                                    </div>
+                                )}
+
+                            </FadeInOnView>
+                        );
+
                         return (
                             <div
                                 key={index}
@@ -479,15 +693,12 @@ export default function ExperienceClient(props: {
                                     timeline-card-offset 
                                     relative 
                                     flex 
-                                    flex-col 
+                                    flex-row 
                                     w-full 
                                     h-full 
                                     gap-8
+                                    justify-evenly
                                 "
-                                style={{
-                                    zIndex: certificates.length - index,
-                                    "--card-offset": `calc(-${titleOffset}vh - ${index * 64}px)`,
-                                } as React.CSSProperties}
                             >
 
                                 {/* CARD & DOT */}
@@ -507,149 +718,35 @@ export default function ExperienceClient(props: {
                                 " />
 
                         
+                                {(experience.length + index) % 2 === 0 && tile}
+                                    
+                                {/* CONTENT */}
                                 <FadeInOnView
                                     className={`
-                                        flex
+                                        hidden
+                                        md:flex
                                         flex-col
+                                        justify-center
                                         rounded-xl
-                                        shadow-[0_4px_10px_rgba(0,0,0,0.08),0_-1px_3px_rgba(0,0,0,0.04)]
-                                        p-6
                                         gap-3
                                         w-full
                                         h-full
                                         md:w-[45%]
-                                        ${((experience.length + index) % 2 === 0)
-                                            ? "md:self-start"
-                                            : "md:self-end"
-                                        }
-                                        ${((experience.length + index) % 2 === 0)
-                                            ? "sm:fade-left"
-                                            : "sm:fade-right"
-                                        }
-                                        squircle-large
-                                        pillow
-                                        ${
-                                            cert.link 
-                                            ? `
-                                                cursor-pointer 
-                                                pillow-hover
-                                                hover:scale-(--subtle-scale)
-                                                active:scale-(--subtle-scale)
-                                            `
-                                            : ""
+                                        ${(experience.length + index) % 2 === 0
+                                            ? "sm:fade-right items-start" 
+                                            : "sm:fade-left items-end"
                                         }
                                     `}
                                     onClick={() => {
                                         if (cert.link) window.open(cert.link, "_blank", "noopener,noreferrer");
                                     }}
                                 >
-                                    {/* HEADER */}
-                                    <div className="flex flex-col gap-3">
-
-                                        {/* TITLE & BADGE */}
-                                        <div className="
-                                            flex 
-                                            flex-row 
-                                            w-full
-                                            justify-between
-                                            items-start
-                                            gap-3
-                                        ">
-                                            <h2 className="
-                                                min-w-0
-                                                flex-1
-                                                text-lg
-                                                sm:text-xl
-                                                font-semibold
-                                                wrap-anywhere
-                                            ">
-                                                {cert.title}
-                                            </h2>
-                                            <div>
-                                                {cert.status && (
-                                                    
-                                                    <Badge
-                                                        text={cert.status}
-                                                        style={{
-                                                            "--glow": statusGlowRGB,
-                                                            backgroundColor: cert.status_colour,
-                                                            borderColor: statusBorderColour,
-                                                            color: statusGlowColour,
-                                                        } as React.CSSProperties}
-                                                        className="
-                                                            w-fit!
-                                                            mt-0.5
-                                                            z-10
-                                                            border
-                                                            animate-tag-pulse
-                                                            animate-tag-text
-                                                        "
-                                                    />
-                                                )}
-                                                
-                                            </div>
-
-                                        </div>
-
-
-                                        <p className="text-sm text-neutral-500">
-                                            <span className="whitespace-nowrap">
-                                                {formatToMonthYear(cert.start_date)}
-                                            </span> 
-                                            {cert.end_date && " - "}
-                                            <span className="whitespace-nowrap">
-                                                {cert.end_date ? formatToMonthYear(cert.end_date) : ""}
-                                            </span>
-                                        </p>      
-
-
-                                        {/* COMPANY & LOCATION */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
-                                            <span className="text-sm">
-                                                {cert.company}
-                                            </span>
-
-                                            {(cert.city || cert.region) && <span className="hidden sm:inline text-neutral-400">|</span>}
-
-                                            <span className="text-sm text-neutral-500">
-                                                {cert.city && cert.city}
-                                                {cert.city && cert.region && `, ${cert.region}`}
-                                                {!cert.city && cert.region && cert.region}
-                                            </span>
-                                        </div>
-
-
-                                        {/* TAG + HIDDEN */}
-                                        <div className="flex flex-row gap-2">
-                                            {cert.tag && (
-                                                <Badge
-                                                    text={cert.tag}
-                                                    shadow="none"
-                                                    className="
-                                                        text-neutral-600! 
-                                                        bg-neutral-200
-                                                    "
-                                                />                                                    
-                                            )}
-
-                                            {(cert.hidden === 1) && (
-                                                <Badge
-                                                    text="Hidden"
-                                                    shadow="none"
-                                                    className="bg-orange-400"
-                                                />
-                                            )}    
-
-                                        </div>
-
-                                    </div>
-                                    
                                     {/* CONTENT */}
-                                    <div className="text-sm mt-2">
+                                    <div className="text-[15px] mt-2 text-neutral-700 max-w-xl">
                                         <ReactMarkdown
                                             components={{
                                                 ul: ({ ...props }) => (
-                                                    <ul className="list-disc pl-5 space-y-1" {...props} />
+                                                    <ul className="list-disc pl-5 space-y-4" {...props} />
                                                 ),
                                                 li: ({ ...props }) => (
                                                     <li {...props} />
@@ -659,44 +756,11 @@ export default function ExperienceClient(props: {
                                             {cert.description}
                                         </ReactMarkdown>
                                     </div>
-
-                                    {/* TECH STACK */}
-                                    <TechBadges
-                                        items={technologies}
-                                        className="bg-gray-200 border border-gray-300"
-                                    />
-
-                                    {props.isLoggedIn && (
-                                        <div className="flex w-full justify-between mt-auto">
-                                            <EditButton
-                                                action={() => {router.push(`add-experience/edit?id=${cert.id}`)}}
-                                            />
-                                            <DeleteButton
-                                                itemName={cert.title}
-                                                action={async () => {
-                                                const res = await fetch("/api/experience", {
-                                                    method: "DELETE",
-                                                    headers: {
-                                                        "Content-Type": "application/json",
-                                                    },
-                                                    body: JSON.stringify({ id: cert.id }),
-                                                });
-                    
-                                                if (res.status === 401) {
-                                                    router.push("/login");
-                                                    return;
-                                                }
-                                                
-                                                    setExperience((prev) =>
-                                                        prev.filter((p) => p.id !== cert.id)
-                                                    );
-                                                }}
-                                            /> 
-                                        </div>
-                                    )}
-
+                                    
                                 </FadeInOnView>
 
+                                    
+                                {(experience.length + index) % 2 === 1 && tile}
 
 
                                 
