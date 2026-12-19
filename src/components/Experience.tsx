@@ -201,7 +201,7 @@ export default function ExperienceClient(props: {
                                     gap-3
                                     w-full
                                     h-full
-                                    md:w-[45%]
+                                    lg:w-[45%]
                                     squircle-large
                                     pillow
                                     ${index % 2 === 0 ? "sm:fade-left" : "sm:fade-right"}
@@ -410,8 +410,8 @@ export default function ExperienceClient(props: {
                                         flex-row 
                                         w-full 
                                         h-full 
-                                        gap-8
-                                        justify-evenly
+                                        justify-center
+                                        gap-24
                                     "
                                 >
 
@@ -444,7 +444,7 @@ export default function ExperienceClient(props: {
                                             gap-3
                                             w-full
                                             h-full
-                                            md:w-[45%]
+                                            lg:w-[45%]
                                             my-auto
                                             ${index % 2 === 0 
                                                 ? "sm:fade-right items-start" 
