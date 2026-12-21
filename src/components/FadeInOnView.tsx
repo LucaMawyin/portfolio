@@ -56,13 +56,31 @@ export default function FadeInOnView({
             },
             {
                 threshold: 0,
-                rootMargin: "0px 0px -15% 0px",
+                rootMargin: `-${window.innerHeight * 0.10}px 0px -${window.innerHeight * 0.10}px 0px`,
             }
         );
 
         observer.observe(element);
 
-        return () => observer.disconnect();
+        let timeout: ReturnType<typeof setTimeout>;
+
+        // Recheck after scrolling stops
+        const handleScroll = () => {
+            clearTimeout(timeout);
+
+            timeout = setTimeout(() => {
+                observer.unobserve(element);
+                observer.observe(element);
+            }, 150);
+        };
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("scroll", handleScroll);
+            clearTimeout(timeout);
+        };
     }, []);
 
     let animationClasses: string;
