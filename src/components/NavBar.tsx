@@ -32,6 +32,8 @@ export default function NavBar( props : {
 
     const [bottomMenuOpen, setBottomMenuOpen] = useState(false);
     const bottomMenuRef = useRef<HTMLElement>(null);
+    const ignoreScrollRef = useRef(false);
+    const previousMaxScrollY = useRef(0);
 
     useEffect(() => {
         if (!bottomMenuOpen) return;
@@ -223,55 +225,58 @@ export default function NavBar( props : {
         const ACCELERATION_THRESHOLD = 0.015;
 
         const handleScroll = () => {
+            if (ignoreScrollRef.current) {
+                previousScrollY.current = window.scrollY;
+                previousScrollTime.current = performance.now();
+                previousVelocity.current = 0;
+                return;
+            }
+
             const currentY = window.scrollY;
             const currentTime = performance.now();
 
             const delta = currentY - previousScrollY.current;
+            const elapsed = Math.max(currentTime - previousScrollTime.current, 1);
 
-            const elapsed = Math.max(
-                currentTime - previousScrollTime.current,
-                1
-            );
-
-            // Scroll velocity in pixels per millisecond
             const velocity = delta / elapsed;
-
-            // Change in velocity per millisecond
             const acceleration =
                 (velocity - previousVelocity.current) / elapsed;
 
-            if (delta !== 0) {
-                let nextProgress = expandProgressRef.current;
+            let nextProgress = expandProgressRef.current;
 
-                const acceleratingDown =
-                    acceleration >= ACCELERATION_THRESHOLD;
-
-                const acceleratingUp =
-                    acceleration <= -ACCELERATION_THRESHOLD;
-
-                if (acceleratingDown || acceleratingUp) {
-                    // Strong acceleration: complete the animation
-                    nextProgress = delta > 0 ? 0 : 1;
-
-                    if (delta > 0) {
-                        setMobileNavExpanded(false);
-                    }
-                } else if (delta < 0) {
-                    // Slow upward scroll: gradually expand
-                    nextProgress += Math.abs(delta) / EXPAND_DISTANCE;
-                } else {
-                    // Slow downward scroll: gradually compact
-                    nextProgress -= delta / COMPACT_DISTANCE;
-                    setMobileNavExpanded(false);
-                }
-
-                nextProgress = Math.max(0, Math.min(1, nextProgress));
-
-                expandProgressRef.current = nextProgress;
-                setExpandProgress(nextProgress);
-
-                setBottomMenuOpen(false);
+            if (Math.abs(acceleration) > ACCELERATION_THRESHOLD) {
+                nextProgress = delta > 0 ? 0 : 1;
+            } else if (delta < 0) {
+                // Scrolling up: expand navbar
+                nextProgress += Math.abs(delta) / EXPAND_DISTANCE;
+            } else if (delta > 0) {
+                // Scrolling down: compact navbar
+                nextProgress -= delta / COMPACT_DISTANCE;
+                setMobileNavExpanded(false);
             }
+
+            nextProgress = Math.max(0, Math.min(1, nextProgress));
+
+            const wasCompact =
+                expandProgressRef.current < 0.4 && !mobileNavExpanded;
+
+            const willBeCompact =
+                nextProgress < 0.4 && !mobileNavExpanded;
+
+            // Prevent layout-induced scroll events from affecting the animation.
+            if (wasCompact !== willBeCompact) {
+                ignoreScrollRef.current = true;
+
+                window.setTimeout(() => {
+                    previousScrollY.current = window.scrollY;
+                    previousScrollTime.current = performance.now();
+                    previousVelocity.current = 0;
+                    ignoreScrollRef.current = false;
+                }, 180);
+            }
+
+            expandProgressRef.current = nextProgress;
+            setExpandProgress(nextProgress);
 
             previousScrollY.current = currentY;
             previousScrollTime.current = currentTime;
@@ -625,7 +630,7 @@ export default function NavBar( props : {
                     transition-[padding] 
                     duration-150
 
-                    ${visible ? "pb-20 lg:pb-0" : "pb-0"}
+                    ${visible ? (compact ? "pb-10 lg:pb-0" : "pb-20 lg:pb-0") : "pb-0"}
                 `}
             >
                 {props.children}
@@ -754,9 +759,31 @@ export default function NavBar( props : {
                         <button
                             type="button"
                             onClick={() => {
+                                const isAtBottom =
+                                    window.innerHeight + window.scrollY >=
+                                    document.documentElement.scrollHeight - 2;
+
+                                // Ignore layout induced scroll events while expanding
+                                ignoreScrollRef.current = true;
+
+                                if (isAtBottom) {
+                                    window.scrollBy({
+                                        top: -10,
+                                        behavior: "smooth",
+                                    });
+                                }
+
                                 setMobileNavExpanded(true);
                                 expandProgressRef.current = 1;
                                 setExpandProgress(1);
+
+                                // Re enable scroll handling after padding transition
+                                window.setTimeout(() => {
+                                    previousScrollY.current = window.scrollY;
+                                    previousScrollTime.current = performance.now();
+                                    previousVelocity.current = 0;
+                                    ignoreScrollRef.current = false;
+                                }, 250);
                             }}
                             aria-label={`Expand navigation. Current page: ${capitalizeNamesAndTitles(displayPage.title)}`}
                             className="
