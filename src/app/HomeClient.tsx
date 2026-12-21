@@ -316,7 +316,9 @@ export default function HomeClient(props :
                             whitespace-pre-line 
                             prose 
                             leading-normal
-                            prose-a:text-blue-500 prose-a:underline hover:prose-a:text-blue-700
+                            prose-a:text-blue-500
+                            prose-a:underline
+                            prose-a:hover:text-blue-700
                         ">
                             <div className="**:mb-0">
                                 <ReactMarkdown
