@@ -198,7 +198,8 @@ export default function ExperienceClient(props: {
                                     rounded-xl
                                     shadow-[0_4px_10px_rgba(0,0,0,0.08),0_-1px_3px_rgba(0,0,0,0.04)]
                                     p-6
-                                    gap-5
+                                    gap-4
+                                    md:gap-5
                                     w-full
                                     h-full
                                     lg:w-[45%]
@@ -327,7 +328,7 @@ export default function ExperienceClient(props: {
                                 </div>
 
 
-                                <div className="flex flex-col flex-1 gap-6 justify-evenly">
+                                <div className="flex flex-col flex-1 gap-5 justify-evenly">
 
                                     {/* CONTENT */}
                                     <div className="text-sm md:hidden">
